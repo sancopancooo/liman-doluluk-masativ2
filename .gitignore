@@ -1,0 +1,8 @@
+# Buyuk veri seti ve agir model dosyalari haric tutuldu
+MASATI/
+data/
+models/*.pt
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Uydu Görüntülerinden Liman ve Deniz Sahası Doluluk Analizi - Proje Raporu</title>
+<style>
+  @page {
+    size: A4;
+    margin: 15mm 16mm 15mm 16mm;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #1e293b;
+    line-height: 1.48;
+    font-size: 10.2pt;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 18px 24px;
+    background: #fff;
+  }
+  .header-banner {
+    border-bottom: 3px solid #1e3a8a;
+    padding-bottom: 10px;
+    margin-bottom: 16px;
+  }
+  .header-tag {
+    font-size: 8.5pt;
+    font-weight: 700;
+    color: #1d4ed8;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: 17pt;
+    color: #0f172a;
+    margin: 4px 0 6px 0;
+    line-height: 1.25;
+  }
+  .meta-line {
+    font-size: 9pt;
+    color: #475569;
+  }
+  h2 {
+    font-size: 12.2pt;
+    color: #1e3a8a;
+    border-left: 4px solid #2563eb;
+    padding-left: 8px;
+    margin: 16px 0 8px 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 10.6pt;
+    color: #0f172a;
+    margin: 10px 0 5px 0;
+    page-break-after: avoid;
+  }
+  p { margin: 5px 0 8px 0; text-align: justify; }
+  ul, ol { margin: 4px 0 8px 18px; padding: 0; }
+  li { margin-bottom: 3px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8px 0 12px 0;
+    font-size: 9.2pt;
+    page-break-inside: avoid;
+  }
+  th {
+    background: #1e3a8a;
+    color: #ffffff;
+    text-align: left;
+    padding: 6px 8px;
+    font-weight: 600;
+  }
+  td {
+    border-bottom: 1px solid #cbd5e1;
+    padding: 5px 8px;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  tr.highlight td {
+    background: #eff6ff;
+    font-weight: 700;
+    color: #1e3a8a;
+    border-top: 1.5px solid #2563eb;
+    border-bottom: 1.5px solid #2563eb;
+  }
+  .callout {
+    background: #f1f5f9;
+    border-left: 4px solid #0284c7;
+    padding: 8px 12px;
+    margin: 8px 0 12px 0;
+    font-size: 9.5pt;
+    border-radius: 0 4px 4px 0;
+    page-break-inside: avoid;
+  }
+  .fig-box {
+    text-align: center;
+    margin: 10px 0 14px 0;
+    page-break-inside: avoid;
+  }
+  .fig-box img {
+    max-width: 100%;
+    max-height: 235px;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+  }
+  .fig-box.tall img {
+    max-height: 270px;
+  }
+  .fig-cap {
+    font-size: 8.6pt;
+    color: #475569;
+    margin-top: 4px;
+    font-style: italic;
+  }
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    page-break-inside: avoid;
+  }
+  code {
+    background: #f1f5f9;
+    padding: 1px 4px;
+    border-radius: 3px;
+    font-size: 9pt;
+    font-family: Consolas, monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="header-banner">
+  <div class="header-tag">Makine Öğrenmesi ve Derin Öğrenme Proje Raporu</div>
+  <h1>1. Uydu Görüntülerinden Liman ve Deniz Sahası Doluluk Analizi (MASATI-V2)</h1>
+  <div class="meta-line">
+    <strong>Proje Türü:</strong> Makine Öğrenmesi &amp; Derin Öğrenme (Görüntü Sınıflandırma) &nbsp;|&nbsp;
+    <strong>Kod Deposu (GitHub):</strong> <a href="https://github.com/sancopancooo/liman-doluluk-masativ2">https://github.com/sancopancooo/liman-doluluk-masativ2</a>
+  </div>
+</div>
+
+<h2>2. Problem Tanımı</h2>
+<p>
+  Küresel deniz ticareti ve liman lojistiğinde, kıyı bölgelerindeki ve liman sahalarındaki gemi yoğunluğunun düzenli olarak izlenmesi; rıhtım planlaması, bekleme sürelerinin azaltılması ve deniz trafiği güvenliği açısından kritik öneme sahiptir. Bu projede girdi olarak yüksek çözünürlüklü optik uydu görüntüleri (<code>512×512</code> RGB), hedef çıktı olarak ise sahadaki gemi sayısına dayalı üç kademeli bir doluluk/trafik seviyesi (<strong>Boş: 0 gemi</strong>, <strong>Düşük Yoğunluk: 1 gemi</strong>, <strong>Yoğun / Çoklu: 2+ gemi</strong>) tahmin edilmektedir. Amaç, uydu görüntülerinden liman ve kıyı bölgelerinin doluluk durumunu otomatik, hızlı ve yüksek doğrulukla sınıflandıran bir yapay zekâ çözümü geliştirmektir.
+</p>
+
+<h2>3. Veri Seti</h2>
+<p>
+  Çalışmada Avrupa, Akdeniz ve Asya kıyıları başta olmak üzere farklı deniz ve liman ortamlarını kapsayan açık kaynaklı <strong>MASATI-V2 (MAritime SATellite Imagery)</strong> veri seti kullanılmıştır.
+  <br><strong>Veri Kaynağı:</strong> Alicante Üniversitesi (IUII) / Kaggle MASATI-V2 (<code>kaggle.com/datasets?search=MASATI</code>).
+</p>
+<table>
+  <thead>
+    <tr>
+      <th>Doluluk Sınıfı (Hedef Değişken)</th>
+      <th>Tanım</th>
+      <th>Train</th>
+      <th>Validation</th>
+      <th>Test</th>
+      <th>Toplam (%)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Sınıf 0: Boş (0 Gemi)</strong></td>
+      <td>Açık deniz, boş kıyı veya kara bölgesi</td>
+      <td>1.729</td>
+      <td>215</td>
+      <td>210</td>
+      <td>2.154 (%47,6)</td>
+    </tr>
+    <tr>
+      <td><strong>Sınıf 1: Düşük Yoğunluk (1 Gemi)</strong></td>
+      <td>Sahada tek bir gemi/tekne bulunan kare</td>
+      <td>1.637</td>
+      <td>207</td>
+      <td>212</td>
+      <td>2.056 (%45,5)</td>
+    </tr>
+    <tr>
+      <td><strong>Sınıf 2: Yoğun / Çoklu (2+ Gemi)</strong></td>
+      <td>Liman içi veya yoğun trafik (2–14+ gemi)</td>
+      <td>251</td>
+      <td>30</td>
+      <td>31</td>
+      <td>312 (%6,9)</td>
+    </tr>
+    <tr class="highlight">
+      <td>Toplam</td>
+      <td>Stratified Train / Val / Test ayrımı (%80 / %10 / %10)</td>
+      <td>3.617</td>
+      <td>452</td>
+      <td>453</td>
+      <td>4.522 (%100)</td>
+    </tr>
+  </tbody>
+</table>
+<p>
+  <strong>Sınıf Dengesizliği:</strong> Sınıf 0 ve Sınıf 1 neredeyse eşit ağırlıktayken (%47,6 ve %45,5), yoğun trafik sınıfı (%6,9) belirgin biçimde azınlıkta kalmaktadır. Bu nedenle değerlendirmede yalnızca Accuracy değil, <strong>Macro F1</strong> skoru ana başarı ölçütü olarak seçilmiştir.
+</p>
+
+<h2>4. Veri Analizi ve Ön İşleme</h2>
+<p>
+  Keşifsel veri analizi (EDA) kapsamında sınıf dağılımları, etiketli örnek uydu görüntüleri, renk/kenar öznitelik istatistikleri ve denetimsiz öğrenme (PCA + K-Means) analizleri gerçekleştirilmiştir.
+</p>
+
+<div class="two-col">
+  <div class="fig-box">
+    <img src="outputs/01_sinif_dagilimi.png" alt="Sınıf Dağılımı">
+    <div class="fig-cap">Şekil 1: Doluluk sınıflarının split dağılımı ve görüntü başına gemi sayısı.</div>
+  </div>
+  <div class="fig-box">
+    <img src="outputs/02_ornek_goruntuler.png" alt="Örnek Görüntüler">
+    <div class="fig-cap">Şekil 2: Üç sınıftan örnek uydu görüntüleri ve YOLO gemi etiketleri.</div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="fig-box">
+    <img src="outputs/03_renk_ve_doku_analizi.png" alt="Renk ve Doku Analizi">
+    <div class="fig-cap">Şekil 3: Sınıflara göre kenar gradyanı, mavi oranı ve parlak piksel dağılımı.</div>
+  </div>
+  <div class="fig-box">
+    <img src="outputs/04_pca_kumeleme_kesif.png" alt="PCA ve K-Means">
+    <div class="fig-cap">Şekil 4: 15 görsel özniteliğin PCA (2B) projeksiyonu ve K-Means (k=3) keşfi.</div>
+  </div>
+</div>
+
+<ul>
+  <li><strong>Gözlem:</strong> Şekil 3 ve Şekil 4'te görüldüğü gibi, renk/kenar öznitelikleri deniz ile kıyı dokusunu kısmen ayırsa da sınıflar PCA uzayında büyük ölçüde iç içe geçmektedir. Bu durum, uzamsal şekilleri doğrudan pikselden öğrenen evrişimli ağlara (CNN) ihtiyaç duyulduğunu göstermektedir.</li>
+  <li><strong>Ön İşleme (Klasik ML):</strong> Her görüntüden 15 adet renk, parlaklık, kenar gradyanı ve 4×4 ızgara istatistiği çıkarılmış; veri sızıntısını önlemek için <code>StandardScaler</code> yalnızca <code>train</code> setine fit edilmiştir.</li>
+  <li><strong>Ön İşleme (Derin Öğrenme):</strong> Görüntüler <code>128×128</code> boyutuna küçültülüp <code>[0, 1]</code> aralığına normalize edilmiştir. <strong>Veri Artırma (Data Augmentation)</strong> yalnızca eğitim setine uygulanmış (<code>RandomHorizontalFlip</code>, <code>RandomVerticalFlip</code>, <code>ColorJitter</code>), doğrulama ve test setlerine dokunulmamıştır.</li>
+</ul>
+
+<h2>5. Model / Yöntem ve Seçim Gerekçesi</h2>
+<p>
+  Probleme en uygun çözümü bulmak ve klasik yöntemlerle derin öğrenme yaklaşımlarını bilimsel olarak kıyaslamak amacıyla 6 farklı model geliştirilmiştir:
+</p>
+<ul>
+  <li><strong>Klasik ML Modelleri (Taban ve Karşılaştırma):</strong> Doğrusal sınır için <code>Logistic Regression</code>, mesafe temelli <code>KNN (k=7)</code>, çekirdek tabanlı <code>SVM (RBF)</code> ve doğrusal olmayan öznitelik etkileşimleri için <code>Random Forest (300 ağaç)</code> (tümünde dengesizlik için <code>class_weight="balanced"</code>).</li>
+  <li><strong>Özel CNN (Sıfırdan Tasarım):</strong> 4 konvolüsyon bloğu (<code>3→32→64→128→256</code>, <code>BatchNorm2d</code>, <code>ReLU</code>, <code>MaxPool2d</code>), <code>AdaptiveAvgPool2d(2,2)</code>, <code>Flatten</code>, <code>Dropout(0.4/0.3)</code> ve 3 nöronlu çıkış katmanı.</li>
+  <li><strong>ResNet18 (Transfer Learning):</strong> Azınlık sınıfında (251 eğitim örneği) sıfırdan öğrenmenin zorluğunu aşmak için ImageNet üzerinde önceden eğitilmiş <code>ResNet18</code> omurgası, 3 sınıflı yeni sınıflandırıcı başlık ve ImageNet normalizasyonu ile fine-tune edilmiştir.</li>
+</ul>
+
+<h2>6. Eğitim / Uygulama Süreci ve Hiperparametre Optimizasyonu</h2>
+<p>
+  <strong>Klasik ML Optimizasyonu:</strong> Modellerin genelleme gücünü artırmak için yalnızca eğitim seti üzerinde <code>5-Fold Stratified GridSearchCV</code> (hedef metrik: <code>f1_macro</code>) uygulanmıştır. Hiperparametre ayarı ile <strong>SVM (RBF)</strong> Test Macro-F1 skoru 0,5020'den <strong>0,6156</strong>'ya (<code>C=15.0, gamma=0.1</code>), <strong>Random Forest</strong> ise 0,5729'dan <strong>0,6390</strong>'a (<code>n_estimators=200, max_depth=12, min_samples_leaf=3</code>) yükselmiştir; <strong>KNN</strong> için en iyi ayar <code>n_neighbors=3, weights='distance'</code> (0,4728 → <strong>0,5206</strong>), <strong>Logistic Regression</strong> için <code>C=1.0</code> bulunmuştur.
+</p>
+<p>
+  <strong>Derin Öğrenme Eğitimi:</strong> PyTorch ile CPU üzerinde, sınıf dengesizliğini yönetmek amacıyla karekök yumuşatılmış ters frekans sınıf ağırlıkları (<code>[0.835, 0.858, 2.192]</code>) ve <code>CrossEntropyLoss</code> kullanılmıştır. <strong>Özel CNN</strong> 12 epoch boyunca <code>AdamW (lr=1e-3)</code> ile, <strong>ResNet18 (TL)</strong> ise 8 epoch boyunca <code>AdamW (lr=3e-4)</code> ve <code>ReduceLROnPlateau</code> ile eğitilmiş; en yüksek Validation Macro-F1 skorunu veren ağırlıklar seçilmiştir.
+</p>
+
+<div class="fig-box tall">
+  <img src="outputs/06_dl_egitim_egrileri.png" alt="Eğitim Eğrileri">
+  <div class="fig-cap">Şekil 5: Özel CNN (sol) ve ResNet18 Transfer Learning (sağ) modellerinin eğitim/doğrulama Loss ve Accuracy/F1 eğrileri.</div>
+</div>
+
+<h2>7. Değerlendirme Sonuçları</h2>
+<p>
+  Tüm modellerin aynı 453 görüntülük bağımsız test seti üzerindeki performansları aşağıdaki tabloda ve Şekil 6'da karşılaştırılmıştır:
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Model</th>
+      <th>Yaklaşım</th>
+      <th>Accuracy</th>
+      <th>Precision (Macro)</th>
+      <th>Recall (Macro)</th>
+      <th>F1 (Macro)</th>
+      <th>F1 (Weighted)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Logistic Regression</td>
+      <td>Klasik ML (Lineer)</td>
+      <td>0.5585</td>
+      <td>0.5100</td>
+      <td>0.5465</td>
+      <td>0.4886</td>
+      <td>0.5931</td>
+    </tr>
+    <tr>
+      <td>SVM (RBF) — Tuned</td>
+      <td>Klasik ML (Çekirdek)</td>
+      <td>0.7042</td>
+      <td>0.6100</td>
+      <td>0.6692</td>
+      <td>0.6156</td>
+      <td>0.7225</td>
+    </tr>
+    <tr>
+      <td>KNN (k=3) — Tuned</td>
+      <td>Klasik ML (Mesafe)</td>
+      <td>0.7042</td>
+      <td>0.5234</td>
+      <td>0.5223</td>
+      <td>0.5206</td>
+      <td>0.6949</td>
+    </tr>
+    <tr>
+      <td>Random Forest — Tuned</td>
+      <td>Klasik ML (Topluluk)</td>
+      <td>0.7726</td>
+      <td>0.6655</td>
+      <td>0.6265</td>
+      <td>0.6390</td>
+      <td>0.7657</td>
+    </tr>
+    <tr>
+      <td>Özel CNN (Sıfırdan)</td>
+      <td>Derin Öğrenme</td>
+      <td>0.6578</td>
+      <td>0.4396</td>
+      <td>0.4709</td>
+      <td>0.4543</td>
+      <td>0.6347</td>
+    </tr>
+    <tr class="highlight">
+      <td>ResNet18 (Transfer Learning)</td>
+      <td>Derin Öğrenme (Ön Eğitimli)</td>
+      <td>0.9205</td>
+      <td>0.8806</td>
+      <td>0.8791</td>
+      <td>0.8786</td>
+      <td>0.9200</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="fig-box">
+  <img src="outputs/07_dl_confusion_ve_karsilastirma.png" alt="Confusion Matrix ve Karşılaştırma">
+  <div class="fig-cap">Şekil 6: Özel CNN ve ResNet18 test karmaşıklık matrisleri ile tüm modellerin karşılaştırması.</div>
+</div>
+
+<div class="callout">
+  <strong>Önemli Bulgu:</strong> Klasik ML içinde <code>GridSearchCV</code> sonrası en iyi sonucu <strong>Random Forest (%77,26 Acc, 0,6390 F1-Macro)</strong> vermiş, ancak el yapımı öznitelikler <em>Yoğun (2+)</em> sınıfında yalnızca %26 Recall yakalayabilmiştir. Sıfırdan eğitilen <strong>Özel CNN</strong> ise 251 eğitim örneğiyle azınlık sınıfını öğrenememiştir (0,00 F1). Buna karşılık <strong>ResNet18 (Transfer Learning)</strong>, ImageNet'ten aktardığı kenar/doku/şekil temsilleri sayesinde <strong>%92,05 Accuracy</strong> ve <strong>0,8786 Macro F1</strong> skoruna ulaşmıştır (Sınıf bazlı F1: Boş 0,94 | Tek Gemi 0,92 | Yoğun 0,77).
+</div>
+
+<h2>8. Hata Analizi</h2>
+<p>
+  En başarılı model olan ResNet18'in test setindeki (453 görüntü) 36 hatası incelendiğinde; hataların büyük bölümünün <em>Tek Gemi (1)</em> sınıfının <em>Boş (0)</em> olarak tahmin edilmesinden (19 örnek) kaynaklandığı görülmüştür. Yüksek güvenle yapılan hatalı örnekler Şekil 7'de görselleştirilmiştir.
+</p>
+
+<div class="fig-box tall">
+  <img src="outputs/08_hata_analizi.png" alt="Hata Analizi">
+  <div class="fig-cap">Şekil 7: ResNet18'in yüksek güvenle yanlış tahmin ettiği test örnekleri (gerçek ve tahmin sınıfları).</div>
+</div>
+
+<ul>
+  <li><strong>Küçük Ölçek Kaybı:</strong> <code>512×512</code> orijinal görüntülerin <code>128×128</code>'e düşürülmesi, özellikle açık deniz veya geniş kıyı sahnelerindeki çok küçük teknelerin birkaç piksele inerek kaybolmasına yol açmaktadır (<code>x0079.png</code>, <code>x0004.png</code>, <code>x0089.png</code>).</li>
+  <li><strong>Güneş Parlaması ve Dalga Köpüğü:</strong> Deniz yüzeyindeki yoğun parıltı ve beyaz köpükler (<code>s0308.png</code>, <code>x0311.png</code>) görsel gürültü yaratarak küçük teknelerin arka planla karışmasına neden olmaktadır.</li>
+  <li><strong>Kıyı / Liman Yapılarına Yakınlık:</strong> Kıyı çizgisine veya iskeleye bitişik tekneler (<code>x0080.png</code>, <code>x0904.png</code>) kara/yapı dokusuyla bütünleştiği için model tarafından boş kıyı olarak etiketlenmiştir.</li>
+</ul>
+
+<h2>9. Sonuç ve Geliştirme Önerileri</h2>
+<p>
+  Bu projede, uydu görüntülerinden liman ve deniz sahası doluluk analizi için uçtan uca bir ML/DL iş akışı kurulmuştur. Deneyler, karmaşık uydu görüntülerinde el yapımı özniteliklerin ve sıfırdan küçük CNN'lerin azınlık sınıflarında yetersiz kaldığını; <strong>Transfer Learning (ResNet18)</strong> yaklaşımının ise hem yüksek genel doğruluk (%92,05) hem de azınlık sınıfında güçlü genelleme (0,77 F1) sağladığını kanıtlamıştır.
+</p>
+<ul>
+  <li><strong>Çözünürlük Artışı:</strong> Model girdisinin <code>128×128</code> yerine <code>256×256</code> veya <code>512×512</code> olarak eğitilmesi küçük teknelerin yakalanma oranını (Recall) doğrudan artıracaktır.</li>
+  <li><strong>Nesne Tespiti (Object Detection):</strong> Mevcut YOLO bounding box etiketleri kullanılarak <code>YOLOv8</code> tabanlı doğrudan gemi sayımı yapılırsa, rıhtım bazlı kesin doluluk yüzdesi (%) hesaplanabilir.</li>
+  <li><strong>Veri Dengeleme:</strong> <em>Yoğun (2+)</em> sınıfı için hedefli veri artırma veya Focal Loss kullanımı, tek gemi ile çoklu gemi arasındaki sınır hatalarını daha da azaltacaktır.</li>
+</ul>
+
+</body>
+</html>
