@@ -24,7 +24,7 @@ plt.rcParams["font.sans-serif"] = ["DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 sns.set_theme(style="whitegrid")
 
-BASE_DIR = r"C:\Users\sanco\Desktop\Liman_Doluluk_MASATIv2"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(BASE_DIR, "outputs")
 MODELS_DIR = os.path.join(BASE_DIR, "models")
 CSV_PATH = os.path.join(OUT_DIR, "dataset_metadata.csv")
@@ -103,8 +103,8 @@ class CustomPortCNN(nn.Module):
         return self.classifier(x)
 
 
-def build_resnet18(num_classes=3):
-    weights = models.ResNet18_Weights.DEFAULT
+def build_resnet18(num_classes=3, pretrained=True):
+    weights = models.ResNet18_Weights.DEFAULT if pretrained else None
     model = models.resnet18(weights=weights)
     in_feats = model.fc.in_features
     model.fc = nn.Sequential(
@@ -312,6 +312,7 @@ def main():
     print(f"Kullanilan cihaz: {device}")
 
     df = pd.read_csv(CSV_PATH)
+    df["image_path"] = df["image_path"].map(lambda p: os.path.join(BASE_DIR, p))
     train_df = df[df["split"] == "train"].reset_index(drop=True)
     val_df = df[df["split"] == "val"].reset_index(drop=True)
     test_df = df[df["split"] == "test"].reset_index(drop=True)
@@ -416,7 +417,7 @@ def main():
     plot_confusion_matrices_and_comparison(y_true_cnn, y_pred_cnn, y_true_res, y_pred_res, all_df)
 
     # En iyi DL modeliyle hata analizi
-    if met_res["F1_Macro"] >= met_cnn["F1_Macro"]:
+    if met_res["Val_F1_Macro"] >= met_cnn["Val_F1_Macro"]:
         plot_error_analysis(test_df, y_true_res, y_pred_res, probs_res, idx_res, "ResNet18 (Transfer Learning)")
     else:
         plot_error_analysis(test_df, y_true_cnn, y_pred_cnn, probs_cnn, idx_cnn, "Custom CNN")

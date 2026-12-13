@@ -9,12 +9,12 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
 from sklearn.cluster import KMeans
 
-# Görsel stil ayarları
+# GÃ¶rsel stil ayarlarÄ±
 plt.rcParams["font.sans-serif"] = ["DejaVu Sans"]
 plt.rcParams["axes.unicode_minus"] = False
 sns.set_theme(style="whitegrid", palette="muted")
 
-BASE_DIR = r"C:\Users\sanco\Desktop\Liman_Doluluk_MASATIv2"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, "MASATI")
 OUT_DIR = os.path.join(BASE_DIR, "outputs")
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -30,14 +30,16 @@ def parse_yolo_label(label_path: str):
     """YOLO formatindaki etiket dosyasindan bounding box listesini okur."""
     boxes = []
     if not os.path.exists(label_path):
-        return boxes
+        raise FileNotFoundError(label_path)
     with open(label_path, "r", encoding="utf-8") as f:
         for line in f:
             parts = line.strip().split()
-            if len(parts) >= 5:
-                cls_id = int(float(parts[0]))
-                xc, yc, w, h = map(float, parts[1:5])
-                boxes.append((cls_id, xc, yc, w, h))
+            if not parts:
+                continue
+            if len(parts) != 5 or parts[0] != "0":
+                raise ValueError(f"Geçersiz etiket: {label_path}")
+            xc, yc, w, h = map(float, parts[1:])
+            boxes.append((0, xc, yc, w, h))
     return boxes
 
 
@@ -111,6 +113,8 @@ def build_metadata() -> pd.DataFrame:
         img_dir = os.path.join(DATA_DIR, "output", split, "images")
         lbl_dir = os.path.join(DATA_DIR, "output", split, "labels")
         img_paths = sorted(glob.glob(os.path.join(img_dir, "*.png")))
+        if not img_paths:
+            raise FileNotFoundError(img_dir)
         for img_path in img_paths:
             fname = os.path.basename(img_path)
             stem = os.path.splitext(fname)[0]
@@ -136,7 +140,10 @@ def build_metadata() -> pd.DataFrame:
             )
     df = pd.DataFrame(rows)
     csv_path = os.path.join(OUT_DIR, "dataset_metadata.csv")
-    df.to_csv(csv_path, index=False, encoding="utf-8-sig")
+    export = df.copy()
+    for col in ["image_path", "label_path"]:
+        export[col] = df[col].map(lambda p: os.path.relpath(p, BASE_DIR).replace(os.sep, "/"))
+    export.to_csv(csv_path, index=False, encoding="utf-8-sig")
     print(f"Metadata kaydedildi: {csv_path} (Toplam {len(df)} goruntu)")
     return df
 
